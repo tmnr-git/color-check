@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>色コード変換＆画像色取得</title>
+<style>
+  body { font-family: sans-serif; padding: 20px; text-align: center; }
+  input[type=text], input[type=file] {
+    padding: 8px; font-size: 1rem; margin: 5px; width: 90%;
+    max-width: 300px; border: 1px solid #ccc; border-radius: 6px;
+  }
+  canvas { max-width: 100%; border: 1px solid #ccc; margin-top: 10px; touch-action: none; }
+  .color-box { width: 100px; height: 50px; margin: 10px auto; border: 1px solid #000; }
+</style>
+</head>
+<body>
+
+<h1>色コード変換 ＋ 画像色取得</h1>
+
+<!-- 色コード入力フォーム -->
+<h2>色コード変換</h2>
+<input type="text" id="colorInput" placeholder="#ff0000 または rgb(255,0,0)">
+<div class="color-box" id="colorPreview"></div>
+<p>HEX: <span id="hexOutput"></span></p>
+<p>RGB: <span id="rgbOutput"></span></p>
+
+<!-- 画像アップロード＆色取得 -->
+<h2>画像から色を取得</h2>
+<input type="file" id="upload" accept="image/*">
+<canvas id="canvas"></canvas>
+<div class="color-box" id="imgColorPreview"></div>
+<p>HEX: <span id="imgHex"></span></p>
+<p>RGB: <span id="imgRgb"></span></p>
+
+<script>
+const colorInput = document.getElementById('colorInput');
+const colorPreview = document.getElementById('colorPreview');
+const hexOutput = document.getElementById('hexOutput');
+const rgbOutput = document.getElementById('rgbOutput');
+
+function rgbToHex(r, g, b) {
+  return "#" + [r, g, b].map(x =>
+    x.toString(16).padStart(2, '0')
+  ).join('');
+}
+
+function hexToRgb(hex) {
+  hex = hex.replace(/^#/, '');
+  if (hex.length === 3) {
+    hex = hex.split('').map(x => x + x).join('');
+  }
+  const num = parseInt(hex, 16);
+  return [ (num >> 16) & 255, (num >> 8) & 255, num & 255 ];
+}
+
+function updateFromColorInput() {
+  const value = colorInput.value.trim();
+  let r, g, b;
+  if (value.startsWith('#')) {
+    [r, g, b] = hexToRgb(value);
+  } else if (value.startsWith('rgb')) {
+    [r, g, b] = value.match(/\d+/g).map(Number);
+  }
+  const hex = rgbToHex(r, g, b);
+  const rgb = `rgb(${r}, ${g}, ${b})`;
+  colorPreview.style.background = hex;
+  hexOutput.textContent = hex;
+  rgbOutput.textContent = rgb;
+}
+
+colorInput.addEventListener('input', updateFromColorInput);
+
+// 画像クリックで色取得
+const upload = document.getElementById('upload');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const imgColorPreview = document.getElementById('imgColorPreview');
+const imgHex = document.getElementById('imgHex');
+const imgRgb = document.getElementById('imgRgb');
+
+upload.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = Math.floor((e.clientX - rect.left) * scaleX);
+  const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+  const pixel = ctx.getImageData(x, y, 1, 1).data;
+  const [r, g, b] = pixel;
+  const hex = rgbToHex(r, g, b);
+
+  imgColorPreview.style.background = hex;
+  imgHex.textContent = hex;
+  imgRgb.textContent = `rgb(${r}, ${g}, ${b})`;
+});
+</script>
+
+</body>
+</html>
